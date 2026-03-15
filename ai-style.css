@@ -1,0 +1,1014 @@
+/* ============================================================================
+   ai-style.css — StockFlow Pro · Assistente IA Gemini v1.0
+   Responsabilidade: todos os estilos do módulo IA.
+   ISOLADO: não afeta nenhuma outra parte do projeto.
+   Usa exclusivamente CSS Custom Properties de :root definidos em style.css.
+   ============================================================================ */
+
+
+/* ============================================================================
+   CORREÇÃO CRÍTICA — atributo [hidden] vs display explícito
+   O atributo hidden tem especificidade 0-0-1-0 (atributo), menor que IDs
+   (1-0-0-0). Sem esta regra, os display:flex/block abaixo sobrescrevem o
+   hidden e os painéis ficam visíveis mesmo quando deveriam estar ocultos.
+   ============================================================================ */
+#ai-settings-panel[hidden],
+#ai-no-key-prompt[hidden],
+#ai-sugestoes[hidden] {
+  display: none !important;
+}
+
+/* ============================================================================
+   FAB FLUTUANTE — Botão arrastável de IA
+   Posicionado no canto inferior ESQUERDO para não conflitar com a lupa (direita).
+   ============================================================================ */
+
+#ai-float-cluster {
+  position: fixed;
+  bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+  left: 16px;
+  z-index: 9999;
+  -webkit-transform: translateZ(0);
+  transform: translateZ(0);
+  will-change: transform;
+  touch-action: none;
+}
+
+#ai-touch-btn {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border-strong);
+  background: linear-gradient(145deg, #1a1a2e, #16213e);
+  box-shadow:
+    0 6px 26px rgba(0, 0, 0, 0.65),
+    0 1px 0 rgba(255, 255, 255, 0.12) inset,
+    0 0 0 0 rgba(10, 132, 255, 0);
+  color: var(--accent-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: none;
+  transition:
+    opacity 0.2s,
+    transform 0.18s var(--spring),
+    box-shadow 0.3s ease;
+  -webkit-tap-highlight-color: transparent;
+  flex-shrink: 0;
+}
+
+#ai-touch-btn svg {
+  width: 24px;
+  height: 24px;
+  stroke: var(--accent-primary);
+  stroke-width: 1.8;
+  fill: rgba(10, 132, 255, 0.15);
+  display: block;
+  filter: drop-shadow(0 0 6px rgba(10, 132, 255, 0.4));
+}
+
+#ai-touch-btn:active {
+  transform: scale(0.90);
+  opacity: 0.78;
+}
+
+/* Pulse sutil quando a API key não está configurada */
+#ai-touch-btn[data-needs-key="true"] {
+  animation: ai-pulse 2.5s ease-in-out infinite;
+}
+
+@keyframes ai-pulse {
+  0%, 100% { box-shadow: 0 6px 26px rgba(0,0,0,.65), 0 0 0 0 rgba(10,132,255,.35); }
+  50%       { box-shadow: 0 6px 26px rgba(0,0,0,.65), 0 0 0 8px rgba(10,132,255,0); }
+}
+
+
+/* ============================================================================
+   OVERLAY — Fundo semitransparente
+   ============================================================================ */
+
+#ai-chat-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0);
+  z-index: 19999;
+  pointer-events: none;
+  transition: background 0.3s ease;
+}
+
+#ai-chat-overlay.ai-overlay--open {
+  background: rgba(0, 0, 0, 0.45);
+  pointer-events: all;
+}
+
+
+/* ============================================================================
+   MODAL DE CHAT — Bottom Sheet
+   ============================================================================ */
+
+#ai-chat-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20000;
+  background: var(--bg-elevated);
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  height: 100dvh; /* dynamic viewport height — evita barra de endereço iOS */
+  /* Começa fora da tela */
+  transform: translateY(100%);
+  transition: transform 0.38s var(--ease-out);
+  /* Safe areas iOS */
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  overflow: hidden;
+}
+
+#ai-chat-modal.ai-modal--open {
+  transform: translateY(0);
+}
+
+/* Handle removido — modal agora ocupa tela cheia */
+#ai-chat-modal::before { display: none; }
+
+
+/* ============================================================================
+   HEADER DO CHAT
+   ============================================================================ */
+
+.ai-chat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px 10px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.ai-chat-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ai-chat-title-icon {
+  display: flex;
+  align-items: center;
+  color: var(--accent-primary);
+}
+
+.ai-chat-title-icon svg {
+  width: 18px;
+  height: 18px;
+  stroke: var(--accent-primary);
+  fill: rgba(10, 132, 255, 0.15);
+  stroke-width: 1.8;
+}
+
+.ai-chat-title-text {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  letter-spacing: -0.2px;
+}
+
+.ai-chat-badge {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--accent-primary);
+  background: rgba(10, 132, 255, 0.12);
+  border: 1px solid rgba(10, 132, 255, 0.25);
+  border-radius: var(--radius-full);
+  padding: 2px 7px;
+  letter-spacing: 0.3px;
+}
+
+.ai-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ai-icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-xs);
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ai-icon-btn svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.8;
+  stroke: currentColor;
+  fill: none;
+}
+
+.ai-icon-btn:active,
+.ai-icon-btn:hover { background: var(--surface-2); color: var(--text); }
+.ai-icon-btn--active { color: var(--accent-primary) !important; background: rgba(10,132,255,0.1) !important; }
+
+
+/* ============================================================================
+   PAINEL DE CONFIGURAÇÕES
+   ============================================================================ */
+
+#ai-settings-panel {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ai-settings-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin: 0;
+}
+
+.ai-key-input {
+  width: 100%;
+  background: var(--surface-2);
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: 14px;
+  padding: 10px 14px;
+  outline: none;
+  font-family: inherit;
+  box-sizing: border-box;
+  transition: border-color 0.15s;
+  -webkit-appearance: none;
+}
+
+.ai-key-input:focus {
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.18);
+}
+
+.ai-key-link {
+  font-size: 12px;
+  color: var(--accent-primary);
+  text-decoration: none;
+  display: block;
+}
+.ai-key-link:hover { text-decoration: underline; }
+
+.ai-key-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.ai-key-status {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin: 0;
+  min-height: 0;
+  transition: color 0.2s;
+}
+.ai-key-status--ok   { color: var(--btn-green); }
+.ai-key-status--erro { color: var(--btn-red);   }
+
+/* Botões */
+.ai-btn-primary {
+  background: var(--accent-primary);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 10px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s, transform 0.12s;
+  -webkit-tap-highlight-color: transparent;
+  white-space: nowrap;
+}
+.ai-btn-primary:active { transform: scale(0.96); opacity: 0.85; }
+
+.ai-btn-ghost {
+  background: var(--surface-2);
+  color: var(--text-soft);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 16px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.12s;
+  -webkit-tap-highlight-color: transparent;
+}
+.ai-btn-ghost:active { transform: scale(0.96); }
+.ai-btn-danger       { color: var(--btn-red) !important; border-color: rgba(255,69,58,.3) !important; }
+.ai-btn-danger:hover { background: rgba(255,69,58,.08) !important; }
+
+
+/* ============================================================================
+   ÁREA DE MENSAGENS
+   ============================================================================ */
+
+#ai-messages {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 14px 14px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  scroll-behavior: smooth;
+  /* Momentum scroll iOS */
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Scrollbar discreta */
+#ai-messages::-webkit-scrollbar { width: 4px; }
+#ai-messages::-webkit-scrollbar-track { background: transparent; }
+#ai-messages::-webkit-scrollbar-thumb { background: var(--surface-3); border-radius: 2px; }
+
+.ai-msg {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  max-width: 100%;
+}
+
+.ai-msg--user {
+  flex-direction: row-reverse;
+}
+
+.ai-msg--bot {
+  flex-direction: row;
+}
+
+.ai-bot-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #0a1628, #1a2a4a);
+  border: 1px solid rgba(10, 132, 255, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--accent-primary);
+}
+.ai-bot-avatar svg {
+  width: 14px;
+  height: 14px;
+  stroke: var(--accent-primary);
+  fill: rgba(10,132,255,.2);
+  stroke-width: 2;
+}
+
+.ai-bubble {
+  max-width: 80%;
+  padding: 10px 14px;
+  border-radius: 18px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text);
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+
+.ai-msg--user .ai-bubble {
+  background: var(--accent-primary);
+  color: #fff;
+  border-radius: 18px 18px 4px 18px;
+  box-shadow: 0 2px 12px rgba(10, 132, 255, 0.30);
+}
+
+.ai-msg--bot .ai-bubble {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 4px 18px 18px 18px;
+}
+
+.ai-bubble--erro {
+  background: rgba(255, 69, 58, 0.10) !important;
+  border-color: rgba(255, 69, 58, 0.30) !important;
+  color: var(--btn-red) !important;
+}
+
+
+/* ============================================================================
+   LOADING — Três pontos animados
+   ============================================================================ */
+
+.ai-loading-bubble {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 12px 16px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 4px 18px 18px 18px;
+  width: fit-content;
+  margin-left: 36px; /* alinha com as mensagens do bot */
+}
+
+.ai-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  animation: ai-dot-bounce 1.2s ease-in-out infinite;
+}
+.ai-dot:nth-child(1) { animation-delay: 0s; }
+.ai-dot:nth-child(2) { animation-delay: 0.2s; }
+.ai-dot:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes ai-dot-bounce {
+  0%, 80%, 100% { transform: translateY(0);    opacity: 0.4; }
+  40%            { transform: translateY(-6px); opacity: 1;   }
+}
+
+
+/* ============================================================================
+   PROMPT SEM KEY
+   ============================================================================ */
+
+#ai-no-key-prompt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 20px 24px;
+  text-align: center;
+  flex: 1;
+  justify-content: center;
+}
+
+.ai-no-key-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(10, 132, 255, 0.10);
+  border: 1.5px solid rgba(10, 132, 255, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent-primary);
+}
+.ai-no-key-icon svg {
+  width: 22px;
+  height: 22px;
+  stroke: var(--accent-primary);
+  stroke-width: 1.6;
+  fill: none;
+}
+
+.ai-no-key-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  margin: 0;
+}
+
+.ai-no-key-desc {
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.5;
+  margin: 0;
+  max-width: 280px;
+}
+
+
+/* ============================================================================
+   SUGESTÕES RÁPIDAS
+   ============================================================================ */
+
+#ai-sugestoes {
+  flex-shrink: 0;
+  border-top: 1px solid var(--border);
+  overflow: hidden;
+}
+
+/* Cabeçalho clicável do painel de sugestões */
+.ai-sugestoes-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px 6px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  font-family: inherit;
+}
+
+.ai-sugestoes-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin: 0;
+  pointer-events: none;
+}
+
+.ai-sugestoes-chevron {
+  width: 14px;
+  height: 14px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+  transition: transform 0.22s var(--ease-out);
+  pointer-events: none;
+}
+
+/* Estado expandido — chevron aponta para baixo */
+#ai-sugestoes.ai-sugestoes--expandido .ai-sugestoes-chevron {
+  transform: rotate(180deg);
+}
+
+/* Conteúdo colapsável */
+.ai-sugestoes-chips {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.28s var(--ease-out), padding 0.28s;
+  padding: 0 14px;
+}
+
+#ai-sugestoes.ai-sugestoes--expandido .ai-sugestoes-chips {
+  max-height: 200px; /* espaço suficiente para todos os chips */
+  padding: 0 14px 10px;
+}
+
+.ai-chip {
+  display: inline-block;
+  background: var(--surface-2);
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-full);
+  color: var(--text-soft);
+  font-size: 12px;
+  padding: 5px 12px;
+  cursor: pointer;
+  margin: 0 4px 6px 0;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+}
+.ai-chip:active,
+.ai-chip:hover {
+  background: var(--surface-3);
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+}
+
+
+/* ============================================================================
+   ÁREA DE INPUT
+   ============================================================================ */
+
+.ai-input-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 10px 14px 12px;
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.ai-user-input {
+  flex: 1;
+  background: var(--surface-2);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 20px;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.5;
+  padding: 9px 14px;
+  resize: none;
+  outline: none;
+  font-family: inherit;
+  min-height: 40px;
+  max-height: 120px;
+  overflow-y: auto;
+  transition: border-color 0.15s;
+  -webkit-appearance: none;
+  box-sizing: border-box;
+}
+
+.ai-user-input::placeholder { color: var(--text-muted); }
+.ai-user-input:focus {
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.14);
+}
+.ai-user-input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ai-send-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: none;
+  background: var(--accent-primary);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: opacity 0.15s, transform 0.12s;
+  box-shadow: 0 2px 10px rgba(10, 132, 255, 0.35);
+  -webkit-tap-highlight-color: transparent;
+}
+.ai-send-btn svg {
+  width: 17px;
+  height: 17px;
+  stroke: #fff;
+  stroke-width: 2;
+  fill: none;
+}
+.ai-send-btn:active { transform: scale(0.92); }
+.ai-send-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+
+/* ============================================================================
+   TEMA ARCTIC (light mode) — Overrides
+   ============================================================================ */
+
+body.theme-arctic #ai-touch-btn,
+body.light-mode   #ai-touch-btn {
+  background: linear-gradient(145deg, #e8f0fe, #d2e3fc);
+  border-color: rgba(10, 132, 255, 0.25);
+}
+
+body.theme-arctic #ai-chat-modal,
+body.light-mode   #ai-chat-modal {
+  background: #f5f5f7;
+  border-color: rgba(0,0,0,0.12);
+}
+
+body.theme-arctic .ai-msg--bot .ai-bubble,
+body.light-mode   .ai-msg--bot .ai-bubble {
+  background: #fff;
+  border-color: rgba(0,0,0,0.10);
+  color: #1c1c1e;
+}
+
+body.theme-arctic .ai-key-input,
+body.light-mode   .ai-key-input {
+  background: #fff;
+  border-color: rgba(0,0,0,0.15);
+  color: #1c1c1e;
+}
+
+body.theme-arctic .ai-user-input,
+body.light-mode   .ai-user-input {
+  background: #fff;
+  border-color: rgba(0,0,0,0.15);
+  color: #1c1c1e;
+}
+
+
+/* ============================================================================
+   TEMA FOREST — Overrides
+   ============================================================================ */
+
+body.theme-forest #ai-touch-btn {
+  background: linear-gradient(145deg, #0e2218, #1a3a28);
+}
+
+body.theme-forest #ai-touch-btn svg {
+  stroke: #34c759;
+  fill: rgba(52, 199, 89, 0.15);
+  filter: drop-shadow(0 0 6px rgba(52, 199, 89, 0.4));
+}
+
+
+
+
+
+/* ── Painel de settings: toggle de visibilidade da chave ── */
+.ai-key-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.ai-key-input-wrap .ai-key-input {
+  flex: 1;
+  padding-right: 44px; /* espaço para o botão olho */
+}
+
+.ai-btn-toggle-key {
+  position: absolute;
+  right: 10px;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius-xs);
+  transition: color 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.ai-btn-toggle-key svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  fill: none;
+}
+.ai-btn-toggle-key:hover { color: var(--text); }
+
+/* Badge "Chave ativa" */
+.ai-key-ativa-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--btn-green);
+  background: rgba(48, 209, 88, 0.10);
+  border: 1px solid rgba(48, 209, 88, 0.28);
+  border-radius: var(--radius-full);
+  padding: 3px 10px;
+  letter-spacing: 0.2px;
+}
+.ai-key-ativa-badge::before {
+  content: '';
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--btn-green);
+  flex-shrink: 0;
+}
+
+/* ============================================================================
+   BARRA DE AÇÕES RÁPIDAS — Reanalisar + Lista de Compras
+   ============================================================================ */
+
+#ai-acoes-rapidas {
+  display: flex;
+  gap: 8px;
+  padding: 8px 14px 4px;
+  flex-shrink: 0;
+  border-top: 1px solid var(--border);
+}
+
+#ai-acoes-rapidas[hidden] {
+  display: none !important;
+}
+
+.ai-acao-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--surface-2);
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text-soft);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 9px 12px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s, transform 0.12s;
+  -webkit-tap-highlight-color: transparent;
+  white-space: nowrap;
+  font-family: inherit;
+}
+
+.ai-acao-btn svg {
+  width: 15px;
+  height: 15px;
+  stroke: currentColor;
+  stroke-width: 2;
+  fill: none;
+  flex-shrink: 0;
+}
+
+.ai-acao-btn:active {
+  transform: scale(0.96);
+}
+
+.ai-acao-btn:hover,
+.ai-acao-btn:active {
+  background: var(--surface-3);
+  color: var(--text);
+  border-color: var(--accent-primary);
+}
+
+/* Botão "Lista de Compras" — destaque visual */
+.ai-acao-btn--destaque {
+  background: rgba(10, 132, 255, 0.08);
+  border-color: rgba(10, 132, 255, 0.30);
+  color: var(--accent-primary);
+}
+
+.ai-acao-btn--destaque svg {
+  stroke: var(--accent-primary);
+}
+
+.ai-acao-btn--destaque:hover,
+.ai-acao-btn--destaque:active {
+  background: rgba(10, 132, 255, 0.16);
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+}
+
+/* ============================================================================
+   COLUNA DE MENSAGEM BOT — para agrupar bubble + botão copiar
+   ============================================================================ */
+
+.ai-msg-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 80%;
+}
+
+/* Ajusta a bubble quando está dentro de ai-msg-col */
+.ai-msg-col .ai-bubble {
+  max-width: 100%;
+}
+
+/* ============================================================================
+   BOTÃO COPIAR — dentro da bolha de lista de compras
+   ============================================================================ */
+
+.ai-btn-copiar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--surface-3);
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text-soft);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 6px 12px;
+  cursor: pointer;
+  align-self: flex-start;
+  transition: background 0.15s, color 0.15s, border-color 0.15s, transform 0.12s;
+  -webkit-tap-highlight-color: transparent;
+  font-family: inherit;
+}
+
+.ai-btn-copiar svg {
+  width: 13px;
+  height: 13px;
+  stroke: currentColor;
+  stroke-width: 2;
+  fill: none;
+  flex-shrink: 0;
+}
+
+.ai-btn-copiar:active { transform: scale(0.95); }
+
+.ai-btn-copiar:hover {
+  background: var(--surface-2);
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+}
+
+.ai-btn-copiar--ok {
+  background: rgba(48, 209, 88, 0.10) !important;
+  border-color: rgba(48, 209, 88, 0.35) !important;
+  color: var(--btn-green) !important;
+}
+
+/* ── Light mode overrides ── */
+body.theme-arctic .ai-acao-btn,
+body.light-mode   .ai-acao-btn {
+  background: #fff;
+  border-color: rgba(0,0,0,0.14);
+  color: #3c3c43;
+}
+
+body.theme-arctic .ai-acao-btn--destaque,
+body.light-mode   .ai-acao-btn--destaque {
+  background: rgba(10,132,255,0.06);
+  color: #0071e3;
+}
+
+body.theme-arctic .ai-btn-copiar,
+body.light-mode   .ai-btn-copiar {
+  background: #f5f5f7;
+  border-color: rgba(0,0,0,0.12);
+  color: #3c3c43;
+}
+
+
+/* ============================================================================
+   MICROFONE NO CHAT — botão sobreposto ao textarea
+   Segue o mesmo padrão visual de .btn-mic do style.css principal.
+   ============================================================================ */
+
+/* Wrapper relativo necessário para posicionar o mic absolutamente */
+.ai-input-wrap {
+  position: relative;
+  flex: 1;
+}
+
+/* Textarea com espaço extra à direita quando mic está presente */
+.ai-user-input--com-mic {
+  padding-right: 40px;
+}
+
+/* Botão microfone */
+.ai-mic-btn {
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+  width: 26px;
+  height: 26px;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 50%;
+  transition: color 0.15s, transform 0.12s;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.ai-mic-btn[hidden] {
+  display: none !important;
+}
+
+.ai-mic-btn svg {
+  width: 17px;
+  height: 17px;
+  stroke: currentColor;
+  stroke-width: 2;
+  fill: none;
+}
+
+.ai-mic-btn:active {
+  transform: scale(0.88);
+}
+
+.ai-mic-btn:hover {
+  color: var(--text);
+}
+
+/* Estado "ouvindo" — vermelho pulsante, idêntico ao .btn-mic.ouvindo */
+.ai-mic-ouvindo {
+  color: var(--btn-red) !important;
+  animation: ai-pulse-mic 1.5s ease-in-out infinite;
+}
+
+@keyframes ai-pulse-mic {
+  0%, 100% { transform: scale(1);    opacity: 1;   }
+  50%       { transform: scale(1.15); opacity: 0.7; }
+}
+
+/* Light mode */
+body.theme-arctic .ai-mic-btn,
+body.light-mode   .ai-mic-btn {
+  color: rgba(0, 0, 0, 0.35);
+}
+body.theme-arctic .ai-mic-btn:hover,
+body.light-mode   .ai-mic-btn:hover {
+  color: rgba(0, 0, 0, 0.65);
+}
+
+/* ============================================================================
+   RESPONSIVO — telas maiores
+   ============================================================================ */
+
+/* Modal tela cheia — sem restrição de largura em nenhum breakpoint */
+
+/* Desativa no body quando o chat estiver aberto (evita scroll duplo) */
+body.ai-chat-is-open {
+  overflow: hidden;
+}
